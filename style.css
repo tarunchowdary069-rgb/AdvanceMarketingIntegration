@@ -2103,7 +2103,7 @@ body.qh-page.has-hero-image .qh-disclaimer {
   .featured-image,
   .featured-agriculture-image {
     max-height: none;
-    border-radius: 14px;
+    border-radius: 20px;
   }
 }
 /* =====================================================
