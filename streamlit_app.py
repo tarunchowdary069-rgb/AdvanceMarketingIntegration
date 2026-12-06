@@ -1,8 +1,9 @@
-"""Interactive Streamlit portal for Advanced Marketing Integration."""
+"""Research and publication portal for Advanced Marketing Integration."""
 
 from __future__ import annotations
 
 import base64
+import html
 import mimetypes
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +30,10 @@ AGRICULTURE_URL = f"{BASE_URL}/quantum-enabled-agriculture.html"
 HEALTHCARE_URL = f"{BASE_URL}/quantum-technologies-healthcare-systems.html"
 ROBOTICS_URL = f"{BASE_URL}/future-of-search-marketing.html"
 VERIFIABILITY_URL = f"{BASE_URL}/verifiability-revolution.html"
+PARTNERSHIP_URL = (
+    "mailto:tarunchowdary069@gmail.com"
+    "?subject=Quantum%20Research%20and%20Strategic%20Collaboration"
+)
 
 
 @st.cache_data(show_spinner=False)
@@ -63,6 +68,10 @@ else:
     )
 
 
+def escape_html(value: str) -> str:
+    return html.escape(value, quote=True)
+
+
 class Publication(TypedDict):
     slug: str
     category: str
@@ -70,7 +79,8 @@ class Publication(TypedDict):
     date_iso: str
     title: str
     summary: str
-    images: tuple[Path, ...]
+    image: Path
+    fallback_image: Path
     url: str
     keywords: tuple[str, ...]
 
@@ -94,7 +104,7 @@ VERIFIABILITY_SUMMARY = (
     "intelligence, transparent evidence and accountable innovation."
 )
 
-PUBLICATIONS: tuple[Publication, ...] = (
+PUBLICATIONS: list[Publication] = [
     {
         "slug": "agriculture",
         "category": "Quantum Agriculture",
@@ -102,19 +112,25 @@ PUBLICATIONS: tuple[Publication, ...] = (
         "date_iso": "2026-11-19",
         "title": "Quantum-Enabled Agriculture",
         "summary": AGRICULTURE_SUMMARY,
-        "images": (
-            IMAGE_DIRECTORY / "quantum-agriculture-featured.png",
-            IMAGE_DIRECTORY / "quantum-agriculture-hero.webp",
-        ),
+        "image": IMAGE_DIRECTORY / "quantum-agriculture-featured.png",
+        "fallback_image": IMAGE_DIRECTORY / "quantum-agriculture-hero.webp",
         "url": AGRICULTURE_URL,
         "keywords": (
             "quantum",
             "agriculture",
             "farming",
-            "sensing",
+            "precision agriculture",
+            "quantum sensing",
+            "agricultural intelligence",
             "artificial intelligence",
+            "AI",
+            "IoT",
+            "robotics",
+            "advanced materials",
+            "irrigation",
             "food security",
-            "sustainable development",
+            "sustainable farming",
+            "sustainable agriculture",
         ),
     },
     {
@@ -124,18 +140,23 @@ PUBLICATIONS: tuple[Publication, ...] = (
         "date_iso": "2026-11-18",
         "title": "Quantum Technologies in Healthcare Systems",
         "summary": HEALTHCARE_SUMMARY,
-        "images": (
+        "image": (
             IMAGE_DIRECTORY
-            / "quantum_healthcare_maximum_information_banner_1600x600.png",
-            IMAGE_DIRECTORY / "quantum-healthcare-hero.webp",
+            / "quantum_healthcare_maximum_information_banner_1600x600.png"
         ),
+        "fallback_image": IMAGE_DIRECTORY / "quantum-healthcare-hero.webp",
         "url": HEALTHCARE_URL,
         "keywords": (
             "quantum",
             "healthcare",
             "health systems",
-            "precision innovation",
+            "healthcare systems",
+            "global healthcare",
             "medicine",
+            "medical",
+            "precision medicine",
+            "precision innovation",
+            "resilient health systems",
         ),
     },
     {
@@ -145,17 +166,23 @@ PUBLICATIONS: tuple[Publication, ...] = (
         "date_iso": "2026-10-13",
         "title": "Quantum Synergies in Cyber-Physical Systems",
         "summary": ROBOTICS_SUMMARY,
-        "images": (
+        "image": (
             IMAGE_DIRECTORY
-            / "quantum_robotics_maximum_information_banner_1600x600.png",
-            IMAGE_DIRECTORY / "quantum-robotics-hero.png",
+            / "quantum_robotics_maximum_information_banner_1600x600.png"
         ),
+        "fallback_image": IMAGE_DIRECTORY / "quantum-robotics-hero.png",
         "url": ROBOTICS_URL,
         "keywords": (
             "quantum",
             "cyber-physical systems",
+            "cyber physical systems",
+            "CPS",
             "autonomous systems",
             "robotics",
+            "humanoid robotics",
+            "VLSI",
+            "embedded systems",
+            "intelligent infrastructure",
             "sustainable development",
         ),
     },
@@ -166,60 +193,78 @@ PUBLICATIONS: tuple[Publication, ...] = (
         "date_iso": "2026-10-13",
         "title": "The Verifiability Revolution",
         "summary": VERIFIABILITY_SUMMARY,
-        "images": (
+        "image": (
             IMAGE_DIRECTORY
-            / "verifiability_maximum_information_banner_1600x600.png",
-            IMAGE_DIRECTORY / "verifiability-ai-hero.png",
+            / "verifiability_maximum_information_banner_1600x600.png"
         ),
+        "fallback_image": IMAGE_DIRECTORY / "verifiability-ai-hero.png",
         "url": VERIFIABILITY_URL,
         "keywords": (
             "responsible AI",
+            "responsible artificial intelligence",
             "verifiability",
             "digital trust",
+            "trust",
+            "transparency",
+            "evidence",
+            "digital security",
             "transparent evidence",
             "accountability",
+            "accountable innovation",
         ),
     },
-)
+]
+
+
+def select_existing_image(primary: Path, fallback: Path) -> Path:
+    return primary if primary.is_file() else fallback
 
 
 def render_image(
-    image_paths: tuple[Path, ...],
+    image_path: Path,
     alt_text: str,
     *,
     caption: str | None = None,
+    fallback_path: Path | None = None,
 ) -> None:
-    for image_path in image_paths:
-        if image_path.is_file():
-            st.image(
-                image_path,
-                caption=caption,
-                width="stretch",
-                alt=alt_text,
-            )
-            return
+    selected_image = (
+        select_existing_image(image_path, fallback_path)
+        if fallback_path is not None
+        else image_path
+    )
+    if selected_image.is_file():
+        st.image(
+            selected_image,
+            caption=caption,
+            width="stretch",
+            alt=alt_text,
+        )
+        return
 
-    unavailable_images = ", ".join(path.name for path in image_paths)
-    st.error(f"Image unavailable: {unavailable_images}")
+    unavailable_images = [image_path.name]
+    if fallback_path is not None:
+        unavailable_images.append(fallback_path.name)
+    st.error(f"Image unavailable: {', '.join(unavailable_images)}")
 
 
 def render_publication_card(publication: Publication) -> None:
     slug = publication["slug"]
     with st.container(border=True, key=f"publication-card-{slug}"):
         render_image(
-            publication["images"],
+            publication["image"],
             f"{publication['title']} publication artwork",
+            fallback_path=publication["fallback_image"],
         )
         st.markdown(
             dedent(
                 f"""
                 <article class="publication-card-copy">
                     <div class="publication-meta">
-                        <span class="publication-category">{publication["category"]}</span>
-                        <time datetime="{publication["date_iso"]}">{publication["publication_date"]}</time>
+                        <span class="publication-category">{escape_html(publication["category"])}</span>
+                        <time datetime="{escape_html(publication["date_iso"])}">{escape_html(publication["publication_date"])}</time>
                     </div>
-                    <h3>{publication["title"]}</h3>
-                    <p>{publication["summary"]}</p>
+                    <h3>{escape_html(publication["title"])}</h3>
+                    <p>{escape_html(publication["summary"])}</p>
                 </article>
                 """
             ),
@@ -243,19 +288,20 @@ def render_feature_section(
     slug = publication["slug"]
     with st.container(border=True, key=f"full-feature-{slug}"):
         render_image(
-            publication["images"],
+            publication["image"],
             f"{publication['title']} full-width research artwork",
+            fallback_path=publication["fallback_image"],
         )
         st.markdown(
             dedent(
                 f"""
                 <section class="full-feature-copy">
                     <div class="publication-meta">
-                        <span class="publication-category">{publication["category"]}</span>
-                        <time datetime="{publication["date_iso"]}">{publication["publication_date"]}</time>
+                        <span class="publication-category">{escape_html(publication["category"])}</span>
+                        <time datetime="{escape_html(publication["date_iso"])}">{escape_html(publication["publication_date"])}</time>
                     </div>
-                    <h2>{heading}</h2>
-                    <p>{publication["summary"]}</p>
+                    <h2>{escape_html(heading)}</h2>
+                    <p>{escape_html(publication["summary"])}</p>
                 </section>
                 """
             ),
@@ -275,6 +321,7 @@ st.markdown(
         """
         <style>
         :root {
+            color-scheme: dark;
             --ami-background: #071426;
             --ami-surface: #10233d;
             --ami-primary: #2563eb;
@@ -283,7 +330,7 @@ st.markdown(
             --ami-text: #f8fafc;
             --ami-muted: #cbd5e1;
             --ami-border: rgba(148, 163, 184, 0.30);
-            --ami-shadow: rgba(0, 0, 0, 0.24);
+            --ami-shadow: rgba(0, 0, 0, 0.28);
         }
 
         *,
@@ -295,20 +342,26 @@ st.markdown(
         html,
         body,
         .stApp {
-            background: var(--ami-background);
+            min-width: 0;
+            min-height: 100%;
+            background: #030b18;
             color: var(--ami-text);
         }
 
-        header[data-testid="stHeader"] {
-            background: var(--ami-background);
+        .stApp {
+            overflow-x: clip;
         }
 
         .block-container {
+            width: min(100%, 1180px);
             max-width: 1180px;
-            padding: clamp(1.25rem, 4vw, 3rem) clamp(12px, 3vw, 24px) 3rem;
+            padding: clamp(1.25rem, 3vw, 2rem) clamp(12px, 2.5vw, 24px) 3rem;
         }
 
         .ami-site-header {
+            position: sticky;
+            top: 0;
+            z-index: 8;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -316,17 +369,17 @@ st.markdown(
             gap: 0.8rem 1.5rem;
             margin-bottom: 1.5rem;
             padding: 1rem clamp(0.9rem, 2.5vw, 1.5rem);
-            border: 1px solid var(--ami-border);
-            border-radius: 16px;
-            background: var(--ami-surface);
+            border: 1px solid rgba(125, 211, 252, 0.2);
+            border-radius: 14px;
+            background: rgba(3, 11, 24, 0.96);
             box-shadow: 0 8px 24px var(--ami-shadow);
         }
 
-        .ami-brand {
+        .ami-site-header a.ami-brand {
             flex: 1 1 14rem;
             color: var(--ami-text);
             font-size: clamp(1rem, 2vw, 1.2rem);
-            font-weight: 750;
+            font-weight: 800;
             line-height: 1.35;
             text-decoration: none;
             overflow-wrap: anywhere;
@@ -337,12 +390,12 @@ st.markdown(
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.35rem 0.9rem;
+            gap: 0.45rem 1rem;
         }
 
         .ami-navigation a,
         .footer-links a {
-            color: var(--ami-muted);
+            color: #dbeafe;
             font-size: 0.875rem;
             font-weight: 650;
             line-height: 1.5;
@@ -352,36 +405,45 @@ st.markdown(
 
         .ami-navigation a:hover,
         .footer-links a:hover {
-            color: var(--ami-cyan);
+            color: #7dd3fc;
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
         }
 
         .st-key-primary-hero {
             width: 100%;
+            min-width: 0;
             min-height: 620px;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            padding: clamp(1.1rem, 3vw, 2rem);
-            border: 1px solid var(--ami-border);
+            padding: clamp(1rem, 3vw, 2rem);
+            border: 1px solid rgba(125, 211, 252, 0.28);
             border-radius: 24px;
+            background-color: #071426;
             background-image: __HERO_BACKGROUND__;
             background-position: center;
             background-repeat: no-repeat;
             background-size: cover;
-            box-shadow: 0 20px 56px var(--ami-shadow);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
             overflow-wrap: anywhere;
         }
 
+        .st-key-primary-hero [data-testid="stHorizontalBlock"] {
+            align-items: center;
+        }
+
         .primary-hero-copy {
+            min-width: 0;
             padding: clamp(0.25rem, 1vw, 0.8rem);
         }
 
         .ami-eyebrow {
             margin: 0 0 0.75rem;
-            color: var(--ami-cyan);
+            color: #7dd3fc;
             font-size: 0.875rem;
-            font-weight: 750;
-            letter-spacing: 0.08em;
+            font-weight: 800;
+            letter-spacing: 0.1em;
             line-height: 1.45;
             text-transform: uppercase;
         }
@@ -390,15 +452,11 @@ st.markdown(
             max-width: 18ch;
             margin: 0;
             color: #ffffff;
-            font-size: clamp(2.1rem, 5.6vw, 4.25rem);
-            letter-spacing: -0.04em;
-            line-height: 1.06;
+            font-size: clamp(2.5rem, 6vw, 4.8rem);
+            letter-spacing: -0.045em;
+            line-height: 1.05;
             overflow-wrap: anywhere;
-        }
-
-        .primary-hero-copy .ami-eyebrow,
-        .latest-research-copy .ami-eyebrow {
-            color: #7dd3fc;
+            text-shadow: 0 3px 18px rgba(0, 0, 0, 0.65);
         }
 
         .hero-description,
@@ -434,7 +492,7 @@ st.markdown(
             padding: 0.35rem 0.75rem;
             border: 1px solid var(--ami-border);
             border-radius: 999px;
-            background: rgba(7, 20, 38, 0.55);
+            background: rgba(7, 20, 38, 0.72);
             color: var(--ami-text);
             font-size: 0.875rem;
             line-height: 1.35;
@@ -447,7 +505,7 @@ st.markdown(
             margin-top: 1.4rem;
         }
 
-        .ami-button {
+        .hero-actions a.ami-button {
             display: inline-flex;
             min-height: 2.75rem;
             align-items: center;
@@ -458,27 +516,27 @@ st.markdown(
             background: var(--ami-primary);
             color: var(--ami-text);
             font-size: 0.95rem;
-            font-weight: 700;
+            font-weight: 750;
             line-height: 1.35;
             text-align: center;
             text-decoration: none;
             overflow-wrap: anywhere;
         }
 
-        .ami-button:hover {
+        .hero-actions a.ami-button:hover {
             border-color: var(--ami-primary-hover);
             background: var(--ami-primary-hover);
             color: var(--ami-text);
         }
 
-        .ami-button-secondary {
-            border-color: var(--ami-border);
-            background: transparent;
+        .hero-actions a.ami-button-secondary {
+            border-color: rgba(219, 234, 254, 0.58);
+            background: rgba(3, 11, 24, 0.45);
         }
 
-        .ami-button-secondary:hover {
+        .hero-actions a.ami-button-secondary:hover {
             border-color: var(--ami-cyan);
-            background: rgba(34, 211, 238, 0.08);
+            background: rgba(34, 211, 238, 0.12);
         }
 
         .st-key-latest-research-panel,
@@ -491,31 +549,24 @@ st.markdown(
         .st-key-publication-card-healthcare,
         .st-key-publication-card-cyber-physical-systems,
         .st-key-publication-card-verifiability {
+            min-width: 0;
             height: 100%;
             padding: clamp(0.85rem, 2vw, 1.2rem);
             border-color: var(--ami-border);
             border-radius: 20px;
-            background: var(--ami-surface);
-            box-shadow: 0 12px 32px var(--ami-shadow);
+            background: rgba(8, 22, 45, 0.94);
+            box-shadow: 0 16px 38px var(--ami-shadow);
             overflow-wrap: anywhere;
         }
 
-        .st-key-latest-research-panel [data-testid="stImage"],
-        .st-key-full-feature-agriculture [data-testid="stImage"],
-        .st-key-full-feature-healthcare [data-testid="stImage"],
-        .st-key-publication-card-agriculture [data-testid="stImage"],
-        .st-key-publication-card-healthcare [data-testid="stImage"],
-        .st-key-publication-card-cyber-physical-systems [data-testid="stImage"],
-        .st-key-publication-card-verifiability [data-testid="stImage"],
-        .st-key-leadership-portrait [data-testid="stImage"] {
-            max-width: 100%;
-            overflow: hidden;
-            border: 1px solid var(--ami-border);
-            border-radius: 14px;
-            background: var(--ami-background);
-        }
-
-        [data-testid="stImage"] img[alt] {
+        .st-key-latest-research-panel img,
+        .st-key-full-feature-agriculture img,
+        .st-key-full-feature-healthcare img,
+        .st-key-publication-card-agriculture img,
+        .st-key-publication-card-healthcare img,
+        .st-key-publication-card-cyber-physical-systems img,
+        .st-key-publication-card-verifiability img,
+        .st-key-leadership-portrait img {
             display: block;
             width: 100%;
             max-width: 100%;
@@ -523,9 +574,21 @@ st.markdown(
             object-fit: contain;
         }
 
+        .st-key-latest-research-panel img,
+        .st-key-full-feature-agriculture img,
+        .st-key-full-feature-healthcare img,
+        .st-key-publication-card-agriculture img,
+        .st-key-publication-card-healthcare img,
+        .st-key-publication-card-cyber-physical-systems img,
+        .st-key-publication-card-verifiability img {
+            border: 1px solid var(--ami-border);
+            border-radius: 14px;
+            background: var(--ami-background);
+        }
+
         .st-key-latest-research-panel {
             border-color: rgba(125, 211, 252, 0.32);
-            background: rgba(2, 12, 27, 0.94);
+            background: rgba(2, 12, 27, 0.96);
         }
 
         .latest-research-copy {
@@ -548,6 +611,23 @@ st.markdown(
             margin: 0 0 0.9rem;
         }
 
+        .section-heading {
+            margin: 3.2rem 0 1.1rem;
+        }
+
+        .ami-section-title {
+            margin: 0.2rem 0 0.65rem;
+            color: var(--ami-text);
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            line-height: 1.15;
+            overflow-wrap: anywhere;
+        }
+
+        .section-intro {
+            max-width: 68ch;
+            margin: 0;
+        }
+
         [data-testid="stTextInput"] input {
             min-height: 2.8rem;
             border-color: var(--ami-border);
@@ -561,24 +641,8 @@ st.markdown(
             opacity: 0.9;
         }
 
-        .section-heading {
-            margin: 2.8rem 0 1rem;
-        }
-
-        .ami-section-title {
-            margin: 0.2rem 0 0.65rem;
-            color: var(--ami-text);
-            font-size: clamp(1.6rem, 3.5vw, 2.4rem);
-            line-height: 1.2;
-            overflow-wrap: anywhere;
-        }
-
-        .section-intro {
-            max-width: 68ch;
-            margin: 0;
-        }
-
         .publication-card-copy {
+            min-width: 0;
             padding: 0.9rem 0.15rem 0.4rem;
         }
 
@@ -587,7 +651,7 @@ st.markdown(
             flex-wrap: wrap;
             align-items: center;
             gap: 0.55rem 0.8rem;
-            color: var(--ami-muted);
+            color: #d5e2f5;
             font-size: 0.875rem;
             line-height: 1.5;
         }
@@ -599,7 +663,7 @@ st.markdown(
             border-radius: 999px;
             background: rgba(34, 211, 238, 0.08);
             color: var(--ami-cyan);
-            font-weight: 700;
+            font-weight: 750;
         }
 
         .publication-card-copy h3 {
@@ -615,22 +679,44 @@ st.markdown(
             margin: 0 0 1rem;
         }
 
-        [data-testid="stLinkButton"] a {
+        .st-key-read-article-agriculture a,
+        .st-key-read-article-healthcare a,
+        .st-key-read-article-cyber-physical-systems a,
+        .st-key-read-article-verifiability a,
+        .st-key-open-research-agriculture a,
+        .st-key-open-research-healthcare a,
+        .st-key-latest-research-link a,
+        .st-key-complete-publication-link a {
             width: 100%;
-            min-height: 2.75rem;
+            min-height: 2.8rem;
             border: 1px solid var(--ami-primary);
             border-radius: 10px;
             background: var(--ami-primary);
-            color: var(--ami-text);
+            color: #ffffff;
             font-size: 0.95rem;
-            font-weight: 700;
+            font-weight: 750;
             white-space: normal;
         }
 
-        [data-testid="stLinkButton"] a:hover {
+        .st-key-single-publication-result .st-key-publication-card-agriculture,
+        .st-key-single-publication-result .st-key-publication-card-healthcare,
+        .st-key-single-publication-result .st-key-publication-card-cyber-physical-systems,
+        .st-key-single-publication-result .st-key-publication-card-verifiability {
+            max-width: 720px;
+            margin-inline: auto;
+        }
+
+        .st-key-read-article-agriculture a:hover,
+        .st-key-read-article-healthcare a:hover,
+        .st-key-read-article-cyber-physical-systems a:hover,
+        .st-key-read-article-verifiability a:hover,
+        .st-key-open-research-agriculture a:hover,
+        .st-key-open-research-healthcare a:hover,
+        .st-key-latest-research-link a:hover,
+        .st-key-complete-publication-link a:hover {
             border-color: var(--ami-primary-hover);
             background: var(--ami-primary-hover);
-            color: var(--ami-text);
+            color: #ffffff;
         }
 
         .feature-section-heading {
@@ -663,8 +749,8 @@ st.markdown(
         }
 
         .ami-publication-notice a {
-            color: var(--ami-cyan);
-            font-weight: 700;
+            color: #7dd3fc;
+            font-weight: 750;
             text-decoration: underline;
             text-underline-offset: 0.2em;
         }
@@ -677,7 +763,7 @@ st.markdown(
 
         .about-copy h2 {
             max-width: 28ch;
-            font-size: clamp(1.6rem, 3.8vw, 2.5rem);
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
         }
 
         .about-copy p:last-child {
@@ -685,13 +771,13 @@ st.markdown(
             margin-bottom: 0;
         }
 
-        .collaboration-intro {
-            margin: 3rem 0 1.3rem;
+        .st-key-collaboration-section {
+            margin-top: 3rem;
             padding: clamp(1.25rem, 4vw, 2.5rem);
             border: 1px solid var(--ami-border);
             border-radius: 22px;
             background:
-                radial-gradient(circle at 90% 15%, rgba(34, 211, 238, 0.1), transparent 34%),
+                radial-gradient(circle at 90% 15%, rgba(34, 211, 238, 0.12), transparent 34%),
                 var(--ami-surface);
             box-shadow: 0 16px 40px var(--ami-shadow);
         }
@@ -700,9 +786,10 @@ st.markdown(
             max-width: 25ch;
             margin: 0;
             color: var(--ami-text);
-            font-size: clamp(1.7rem, 4.5vw, 3rem);
-            line-height: 1.15;
+            font-size: clamp(1.8rem, 4.6vw, 3.2rem);
+            line-height: 1.12;
             overflow-wrap: anywhere;
+            text-wrap: balance;
         }
 
         .collaboration-intro > p:last-child {
@@ -710,14 +797,8 @@ st.markdown(
             margin: 1rem 0 0;
         }
 
-        .st-key-leadership-portrait [data-testid="stImage"] {
-            overflow: hidden;
-            border-radius: 16px;
-        }
-
-        .st-key-leadership-portrait [data-testid="stCaptionContainer"] {
-            color: var(--ami-muted);
-            font-size: 0.875rem;
+        .st-key-leadership-profile {
+            padding: clamp(0.85rem, 2vw, 1.4rem);
         }
 
         .leadership-copy {
@@ -725,7 +806,7 @@ st.markdown(
         }
 
         .leadership-copy h2 {
-            font-size: clamp(1.7rem, 4vw, 2.6rem);
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
         }
 
         .leadership-copy p {
@@ -739,13 +820,24 @@ st.markdown(
             margin: 0 0 0.35rem;
             color: var(--ami-text);
             font-size: 1.05rem;
-            font-weight: 700;
+            font-weight: 750;
         }
 
         .leadership-copy .profile-organisation {
             margin: 0 0 1rem;
-            color: var(--ami-cyan);
-            font-weight: 650;
+            color: #7dd3fc;
+            font-weight: 700;
+        }
+
+        .st-key-leadership-portrait img {
+            border: 1px solid var(--ami-border);
+            border-radius: 16px;
+            background: #06152c;
+        }
+
+        .st-key-leadership-portrait [data-testid="stCaptionContainer"] {
+            color: var(--ami-muted);
+            font-size: 0.875rem;
         }
 
         .st-key-strategic-partnership-cta {
@@ -756,7 +848,7 @@ st.markdown(
             background:
                 radial-gradient(circle at 95% 0%, rgba(34, 211, 238, 0.24), transparent 38%),
                 linear-gradient(120deg, #1d4ed8, #10233d 78%);
-            box-shadow: 0 20px 52px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 20px 52px rgba(0, 0, 0, 0.34);
         }
 
         .partnership-cta-copy h2 {
@@ -770,22 +862,20 @@ st.markdown(
 
         .partnership-cta-copy .partnership-focus {
             margin: 0.8rem 0 0;
-            color: var(--ami-muted);
+            color: #e0f2fe;
             font-size: 1rem;
             font-weight: 650;
             line-height: 1.6;
         }
 
-        .st-key-partnership-cta-action {
-            display: flex;
-            align-items: center;
-        }
-
         .st-key-partnership-contact-link a {
             min-height: 3.1rem;
-            border-color: var(--ami-cyan);
-            background: var(--ami-cyan);
+            border-color: #22d3ee;
+            background: #22d3ee;
             color: #071426;
+            font-size: 1rem;
+            font-weight: 800;
+            white-space: normal;
         }
 
         .st-key-partnership-contact-link a:hover {
@@ -810,7 +900,7 @@ st.markdown(
         .footer-brand .footer-title {
             color: var(--ami-text);
             font-size: 1rem;
-            font-weight: 750;
+            font-weight: 800;
         }
 
         .footer-links {
@@ -827,7 +917,7 @@ st.markdown(
         a:focus-visible,
         button:focus-visible,
         input:focus-visible {
-            outline: 3px solid var(--ami-cyan);
+            outline: 3px solid #7dd3fc;
             outline-offset: 3px;
         }
 
@@ -838,12 +928,16 @@ st.markdown(
                 background-position: center;
             }
 
-            .st-key-primary-hero [data-testid="stHorizontalBlock"] {
+            .st-key-primary-hero [data-testid="stHorizontalBlock"],
+            .st-key-leadership-layout [data-testid="stHorizontalBlock"],
+            .st-key-strategic-partnership-cta [data-testid="stHorizontalBlock"] {
                 flex-direction: column;
                 gap: 1.5rem;
             }
 
-            .st-key-primary-hero [data-testid="stColumn"] {
+            .st-key-primary-hero [data-testid="stColumn"],
+            .st-key-leadership-layout [data-testid="stColumn"],
+            .st-key-strategic-partnership-cta [data-testid="stColumn"] {
                 width: 100% !important;
                 max-width: 100% !important;
                 min-width: 100% !important;
@@ -865,7 +959,7 @@ st.markdown(
 
             .ami-navigation {
                 width: 100%;
-                gap: 0.35rem 0.8rem;
+                gap: 0.4rem 0.8rem;
             }
 
             .hero-actions {
@@ -878,6 +972,15 @@ st.markdown(
 
             .ami-footer {
                 margin-top: 2rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
             }
         }
         </style>
@@ -897,7 +1000,7 @@ st.markdown(
                 <a href="#about">About</a>
                 <a href="#collaboration">Collaboration</a>
                 <a href="#contact">Contact</a>
-                <a href="{MAIN_SITE_URL}">Full publication</a>
+                <a href="{escape_html(MAIN_SITE_URL)}">Full publication</a>
             </nav>
         </header>
         """
@@ -922,12 +1025,12 @@ with st.container(key="primary-hero"):
                         class="primary-hero-copy"
                         aria-label="Quantum technology background representing connected digital industries."
                     >
-                        <p class="ami-eyebrow">MARKETING, TECHNOLOGY AND INDUSTRY</p>
+                        <p class="ami-eyebrow">Marketing, technology and industry</p>
                         <h1>Research for the next generation of digital industry.</h1>
                         <p class="hero-description">
                             Explore accessible, research-oriented articles connecting
                             marketing, artificial intelligence, quantum computing,
-                            healthcare, VLSI, embedded systems and intelligent robotics.
+                            healthcare, VLSI, embedded systems and humanoid robotics.
                         </p>
                         <div class="ami-badges" aria-label="Research areas">
                             <span class="ami-badge">Quantum Technology</span>
@@ -949,14 +1052,15 @@ with st.container(key="primary-hero"):
     with latest_article_column:
         with st.container(border=True, key="latest-research-panel"):
             render_image(
-                latest_agriculture["images"],
-                "Quantum-Enabled Agriculture publication artwork",
+                latest_agriculture["image"],
+                "Quantum agriculture artwork showing precision farming and sustainable food systems",
+                fallback_path=latest_agriculture["fallback_image"],
             )
             st.markdown(
                 dedent(
-                    f"""
+                    """
                     <aside class="latest-research-copy" aria-labelledby="latest-research-title">
-                        <p class="ami-eyebrow">LATEST ARTICLE</p>
+                        <p class="ami-eyebrow">Latest article</p>
                         <h2 id="latest-research-title">Quantum-Enabled Agriculture</h2>
                         <p>
                             Building the evidence, infrastructure and global partnerships
@@ -982,11 +1086,11 @@ st.markdown(
         """
         <div id="publications"></div>
         <section class="section-heading">
-            <p class="ami-eyebrow">Research library</p>
-            <h2 class="ami-section-title">Explore the publications</h2>
+            <p class="ami-eyebrow">Information center</p>
+            <h2 class="ami-section-title">Latest articles</h2>
             <p class="section-intro">
-                Search research across quantum technology, healthcare, responsible
-                artificial intelligence and intelligent systems.
+                Search the complete collection of published research, technology
+                and marketing articles.
             </p>
         </section>
         """
@@ -1016,9 +1120,13 @@ matching_publications = [
 ]
 
 if matching_publications:
-    with st.grid("auto", min_column_width=360, gap="large"):
-        for publication in matching_publications:
-            render_publication_card(publication)
+    if len(matching_publications) == 1:
+        with st.container(key="single-publication-result"):
+            render_publication_card(matching_publications[0])
+    else:
+        with st.grid("auto", min_column_width=348, gap="small"):
+            for publication in matching_publications:
+                render_publication_card(publication)
 else:
     st.info("No publications matched your search.")
 
@@ -1027,7 +1135,7 @@ st.markdown(
         f"""
         <section class="ami-publication-notice">
             Browse the complete collection of research and publications on
-            <a href="{MAIN_SITE_URL}">the GitHub Pages publication</a>.
+            <a href="{escape_html(MAIN_SITE_URL)}">the GitHub Pages publication</a>.
         </section>
         """
     ),
@@ -1088,52 +1196,61 @@ with st.container(border=True, key="about-card"):
         unsafe_allow_html=True,
     )
 
-st.markdown(
-    dedent(
-        """
-        <div id="collaboration"></div>
-        <section class="collaboration-intro">
-            <p class="ami-eyebrow">Quantum Research Collaboration</p>
-            <h2>Connect Quantum Ideas with Real-World Impact</h2>
-            <p>
-                Initiate a strategic partnership across quantum technologies,
-                responsible artificial intelligence, aerospace engineering,
-                healthcare systems and sustainable innovation.
-            </p>
-        </section>
-        """
-    ),
-    unsafe_allow_html=True,
-)
+with st.container(key="collaboration-section"):
+    st.markdown(
+        dedent(
+            """
+            <div id="collaboration"></div>
+            <section class="collaboration-intro">
+                <p class="ami-eyebrow">Quantum Research Collaboration</p>
+                <h2>Connect Quantum Ideas with Real-World Impact</h2>
+                <p>
+                    Initiate a strategic partnership across quantum technologies,
+                    responsible artificial intelligence, aerospace engineering,
+                    healthcare systems and sustainable innovation.
+                </p>
+            </section>
+            """
+        ),
+        unsafe_allow_html=True,
+    )
 
-with st.grid("auto", min_column_width=340, gap="large"):
-    with st.container(border=True, key="leadership-portrait"):
-        render_image(
-            (IMAGE_DIRECTORY / "tarun-sai-profile.jpeg",),
-            "Professional portrait of Sakhamuri Tarun Sai",
-            caption="Research and innovation leadership profile",
-        )
-    with st.container(border=True, key="leadership-profile"):
-        st.markdown(
-            dedent(
-                """
-                <section class="leadership-copy">
-                    <p class="ami-eyebrow">Research and Innovation Leadership</p>
-                    <h2>Sakhamuri Tarun Sai</h2>
-                    <p class="profile-role">
-                        Chairman of the Board and Chief Executive Officer
-                    </p>
-                    <p class="profile-organisation">Galaxy Universal Fintech Solutions</p>
-                    <p>
-                        Advancing research and development across quantum technology,
-                        artificial intelligence, aerospace engineering, healthcare
-                        systems and sustainable innovation.
-                    </p>
-                </section>
-                """
-            ),
-            unsafe_allow_html=True,
-        )
+with st.container(key="leadership-layout"):
+    portrait_column, leadership_copy_column = st.columns(
+        [0.85, 1.15],
+        gap="large",
+        vertical_alignment="center",
+        wrap=True,
+    )
+    with portrait_column:
+        with st.container(border=True, key="leadership-portrait"):
+            render_image(
+                IMAGE_DIRECTORY / "tarun-sai-profile.jpeg",
+                "Portrait of Sakhamuri Tarun Sai in a technology and innovation setting",
+                caption="Research and innovation leadership profile",
+            )
+    with leadership_copy_column:
+        with st.container(border=True, key="leadership-profile"):
+            st.markdown(
+                dedent(
+                    """
+                    <section class="leadership-copy">
+                        <p class="ami-eyebrow">Research and Innovation Leadership</p>
+                        <h2>Sakhamuri Tarun Sai</h2>
+                        <p class="profile-role">
+                            Chairman of the Board and Chief Executive Officer
+                        </p>
+                        <p class="profile-organisation">Galaxy Universal Fintech Solutions</p>
+                        <p>
+                            Advancing research and development across quantum technology,
+                            artificial intelligence, aerospace engineering, healthcare
+                            systems and sustainable innovation.
+                        </p>
+                    </section>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
 
 st.markdown(
     dedent(
@@ -1145,27 +1262,33 @@ st.markdown(
 )
 
 with st.container(key="strategic-partnership-cta"):
-    with st.grid("auto", min_column_width=400, gap="large"):
-        with st.container(key="partnership-cta-copy"):
-            st.markdown(
-                dedent(
-                    """
-                    <section class="partnership-cta-copy">
-                        <p class="ami-eyebrow">Quantum Research and Strategic Partnerships</p>
-                        <h2>Transform a Research Vision into Collaborative Impact</h2>
-                        <p class="partnership-focus">
-                            Research · Co-development · Commercialisation
-                        </p>
-                    </section>
-                    """
-                ),
-                unsafe_allow_html=True,
-            )
-        with st.container(key="partnership-cta-action"):
+    cta_copy_column, cta_action_column = st.columns(
+        [1.5, 1],
+        gap="large",
+        vertical_alignment="center",
+        wrap=True,
+    )
+    with cta_copy_column:
+        st.markdown(
+            dedent(
+                """
+                <section class="partnership-cta-copy">
+                    <p class="ami-eyebrow">Quantum Research and Strategic Partnerships</p>
+                    <h2>Transform a Research Vision into Collaborative Impact</h2>
+                    <p class="partnership-focus">
+                        Research · Co-development · Commercialisation
+                    </p>
+                </section>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+    with cta_action_column:
+        with st.container(key="partnership-contact-link"):
             st.link_button(
                 "Start a Quantum Conversation",
-                "mailto:tarunchowdary069@gmail.com?subject=Quantum%20Research%20and%20Strategic%20Collaboration",
-                key="partnership-contact-link",
+                PARTNERSHIP_URL,
+                key="partnership-email-link",
                 type="primary",
                 width="stretch",
             )
@@ -1179,7 +1302,7 @@ st.link_button(
 )
 
 footer_links = "".join(
-    f'<a href="{publication["url"]}">{publication["title"]}</a>'
+    f'<a href="{escape_html(publication["url"])}">{escape_html(publication["title"])}</a>'
     for publication in PUBLICATIONS
 )
 current_year = datetime.now().year
@@ -1193,7 +1316,7 @@ st.markdown(
             </div>
             <nav class="footer-links" aria-label="Publication links">
                 {footer_links}
-                <a href="{MAIN_SITE_URL}">Complete publication</a>
+                <a href="{escape_html(MAIN_SITE_URL)}">Complete publication</a>
             </nav>
             <p class="footer-copyright">
                 © {current_year} Advanced Marketing Integration. All rights reserved.
