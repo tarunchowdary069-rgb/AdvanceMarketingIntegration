@@ -2998,3 +2998,8 @@ body.qh-page.has-hero-image .qh-disclaimer {
     overflow: hidden;
   }
 }
+.featured-image-wrapper:has(
+  img[src*="quantum-agriculture-featured"]
+) {
+  padding: 8px;
+}
