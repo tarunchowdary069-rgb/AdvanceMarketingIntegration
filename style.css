@@ -2946,3 +2946,55 @@ body.qh-page.has-hero-image .qh-disclaimer {
     overflow-wrap: anywhere;
   }
 }
+
+/* =========================================================
+   QUANTUM AGRICULTURE - MOBILE IMAGE FIT
+   Applies to the homepage feature card and article hero
+   ========================================================= */
+
+@media screen and (max-width: 760px) {
+  /* Homepage featured-card artwork */
+  img[src*="quantum-agriculture-featured"],
+  .featured-agriculture-image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 14px;
+  }
+
+  /* Full article hero artwork */
+  img[src*="quantum-agriculture-hero"],
+  .agriculture-hero-image,
+  .article-hero-image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 14px;
+  }
+
+  /*
+   * Remove excessive empty space surrounding featured images,
+   * without changing unrelated article cards.
+   */
+  .featured-agriculture-image-wrapper,
+  .agriculture-featured-media,
+  .agriculture-hero-wrapper {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 10px;
+    overflow: hidden;
+  }
+}
