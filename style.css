@@ -2832,3 +2832,117 @@ body.qh-page.has-hero-image .qh-disclaimer {
     padding: 14px 18px;
   }
 }
+/* =========================================================
+   MOBILE FIX: HEADER + QUANTUM AGRICULTURE FEATURE CARD
+   ========================================================= */
+
+@media screen and (max-width: 760px) {
+
+  /* Give the mobile header enough height for title and subtitle */
+  .site-header,
+  header {
+    height: auto;
+    min-height: 126px;
+  }
+
+  /* Keep branding readable beside the mobile controls */
+  .header-inner,
+  .header-container,
+  .nav-container {
+    align-items: flex-start;
+    gap: 14px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  /* Allow the website name to wrap without being clipped */
+  .site-title,
+  .brand-title,
+  .logo-text h1,
+  .brand h1 {
+    max-width: calc(100vw - 150px);
+    margin: 0;
+    font-size: clamp(1.65rem, 7vw, 2rem);
+    line-height: 1.18;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep the subtitle below the heading instead of on the border */
+  .site-subtitle,
+  .brand-subtitle,
+  .logo-text p,
+  .brand p {
+    position: static;
+    clear: both;
+    width: 100%;
+    margin: 8px 0 0;
+    font-size: clamp(0.95rem, 4.5vw, 1.15rem);
+    line-height: 1.4;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  /* Use more of the mobile screen width */
+  .featured-card,
+  .featured-article,
+  .article-card,
+  .updates-card {
+    width: calc(100% - 24px);
+    max-width: none;
+    margin-right: 12px;
+    margin-left: 12px;
+    overflow: hidden;
+    border-radius: 20px;
+  }
+
+  /*
+   * Make both featured images consume the full content width.
+   * Height remains automatic, so no part of the agriculture heading
+   * inside the source artwork is cropped.
+   */
+  .featured-image,
+  .featured-agriculture-image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    object-fit: contain;
+    object-position: center center;
+    border-radius: 16px;
+  }
+
+  /* Reduce excess card padding around the image */
+  .featured-image-wrapper,
+  .featured-media,
+  .article-image-wrapper,
+  .featured-agriculture-wrapper {
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  /* Keep the article text comfortable after the wider image */
+  .featured-content,
+  .featured-article-content,
+  .article-card-content {
+    padding: 22px 24px 28px;
+  }
+
+  /* Prevent article headings from escaping the viewport */
+  .featured-content h2,
+  .featured-content h3,
+  .featured-article h2,
+  .featured-article h3,
+  .article-card h2,
+  .article-card h3 {
+    max-width: 100%;
+    margin-top: 10px;
+    font-size: clamp(1.6rem, 7vw, 2.15rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
