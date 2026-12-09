@@ -2981,7 +2981,7 @@ body.qh-page.has-hero-image .qh-disclaimer {
     padding: 0;
     object-fit: contain;
     object-position: center;
-    border-radius: 18px;
+    border-radius: 32px;
   }
 
   /*
